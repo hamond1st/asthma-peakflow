@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peak Flow 個人化計算器｜鄭堪弘醫師</title>
+<style>
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:#f2f7f5;
+  color:#263b35;
+  font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;
+  line-height:1.65;
+}
+.container {
+  max-width:650px;
+  margin:auto;
+  padding:20px 16px 40px;
+}
+header {
+  text-align:center;
+  padding:25px 12px;
+  background:#e3f1e9;
+  border-radius:18px;
+  margin-bottom:18px;
+}
+header h1 { margin:0; font-size:25px; color:#176b4a; }
+header p { margin:6px 0 0; color:#58736a; }
+.doctor { font-size:14px; margin-top:14px; }
+.card {
+  background:white;
+  border-radius:16px;
+  padding:20px;
+  margin-bottom:16px;
+  box-shadow:0 3px 12px rgba(0,0,0,.045);
+}
+h2 { font-size:18px; margin:0 0 15px; color:#21694c; }
+label { display:block; font-weight:600; margin:12px 0 5px; }
+input,select {
+  width:100%;
+  padding:13px;
+  border:1px solid #ccdcd3;
+  border-radius:10px;
+  font-size:17px;
+  background:#fff;
+}
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.grid.single-col {
+  grid-template-columns:1fr;
+}
+
+/* 成人／兒童模式切換 */
+.mode-toggle {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  background:#edf4f0;
+  padding:5px;
+  border-radius:12px;
+  margin-bottom:14px;
+}
+.mode-btn {
+  margin:0;
+  padding:10px 8px;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:#4c685e;
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all .2s ease;
+}
+.mode-btn.active {
+  background:#21845a;
+  color:#ffffff;
+  box-shadow:0 2px 6px rgba(33,132,90,.25);
+}
+
+button.action-btn {
+  width:100%;
+  border:0;
+  border-radius:12px;
+  padding:15px;
+  background:#21845a;
+  color:white;
+  font-size:17px;
+  font-weight:700;
+  margin-top:20px;
+  cursor:pointer;
+}
+.result {
+  text-align:center;
+  padding:18px;
+  background:#f1f7f3;
+  border-radius:12px;
+  margin-top:15px;
+}
+.big {
+  font-size:36px;
+  font-weight:800;
+  color:#176b4a;
+}
+.unit { font-size:14px;color:#667b70; }
+
+/* 紅黃綠燈橫向進度條 */
+.meter-wrapper {
+  margin:22px 0 16px;
+  text-align:left;
+}
+.meter-bar {
+  position:relative;
+  display:flex;
+  height:18px;
+  border-radius:999px;
+  overflow:visible;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.15);
+}
+.meter-seg {
+  height:100%;
+}
+.meter-seg.seg-red {
+  width:60%;
+  background:#d84c42;
+  border-radius:999px 0 0 999px;
+}
+.meter-seg.seg-yellow {
+  width:20%;
+  background:#e6aa24;
+}
+.meter-seg.seg-green {
+  width:20%;
+  background:#299d50;
+  border-radius:0 999px 999px 0;
+}
+.meter-marker {
+  position:absolute;
+  top:50%;
+  transform:translate(-50%, -50%);
+  width:22px;
+  height:22px;
+  background:#ffffff;
+  border:4px solid #263b35;
+  border-radius:50%;
+  box-shadow:0 2px 6px rgba(0,0,0,.28);
+  transition:left .35s ease;
+  z-index:2;
+}
+.meter-labels {
+  position:relative;
+  height:20px;
+  margin-top:6px;
+  font-size:12px;
+  font-weight:600;
+  color:#58736a;
+}
+.meter-labels span {
+  position:absolute;
+  transform:translateX(-50%);
+}
+.meter-labels span:first-child {
+  left:0%;
+  transform:none;
+}
+.meter-labels span:nth-child(2) {
+  left:60%;
+}
+.meter-labels span:nth-child(3) {
+  left:80%;
+}
+.meter-labels span:last-child {
+  left:100%;
+  transform:translateX(-100%);
+}
+
+.zone {
+  padding:13px;
+  border-radius:10px;
+  margin:9px 0;
+}
+.green { background:#e4f5e8;border-left:5px solid #299d50; }
+.yellow { background:#fff4d9;border-left:5px solid #e6aa24; }
+.red { background:#fde8e6;border-left:5px solid #d84c42; }
+.zone strong { font-size:17px; }
+.note {
+  font-size:13px;
+  color:#697b73;
+  margin-top:10px;
+}
+.warning {
+  background:#fff6e7;
+  padding:13px;
+  border-radius:10px;
+  font-size:14px;
+}
+.hidden { display:none; }
+footer {
+  text-align:center;
+  font-size:13px;
+  color:#718078;
+  padding:15px 0;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>Peak Flow 尖峰呼氣流速</h1>
+  <p>個人正常值與氣喘紅黃綠燈計算器</p>
+  <div class="doctor">
+    過敏氣喘免疫專科 鄭堪弘醫師<br>
+    鄭煒達診所
+  </div>
+</header>
+
+<div class="card">
+  <h2>① 個人基本資料</h2>
+
+  <div class="mode-toggle" role="tablist" aria-label="計算模式切換">
+    <button type="button" id="btnAdult" class="mode-btn active" onclick="setMode('adult')">成人（18～85歲）</button>
+    <button type="button" id="btnPediatric" class="mode-btn" onclick="setMode('pediatric')">兒童／青少年（5～17歲）</button>
+  </div>
+
+  <div id="infoGrid" class="grid">
+    <div>
+      <label id="ageLabel">年齡（歲）</label>
+      <input id="age" type="number" min="18" max="85" placeholder="例如 40">
+    </div>
+    <div id="sexField">
+      <label>生理性別</label>
+      <select id="sex">
+        <option value="male">男性</option>
+        <option value="female">女性</option>
+      </select>
+    </div>
+  </div>
+
+  <label>身高（公分）</label>
+  <input id="height" type="number" min="100" max="220" placeholder="例如 170">
+
+  <button type="button" class="action-btn" onclick="calculate()">計算個人 PEF</button>
+
+  <div id="prediction" class="result hidden">
+    <div>預測參考值（Estimated PEF）</div>
+    <div class="big" id="predValue">--</div>
+    <div class="unit">L/min</div>
+    <p class="note" id="predNote">
+      此數值為成人公式估算值，非個人最佳值。
+    </p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>② 設定個人最佳值 Personal Best</h2>
+  <p>請在氣喘控制良好、症狀穩定時，經一段時間測量，記錄可信的最高 PEF。</p>
+
+  <label>個人最佳值（L/min）</label>
+  <input id="best" type="number" min="50" max="900"
+    placeholder="例如 500">
+
+  <label>目前 Peak Flow 測量值（L/min）</label>
+  <input id="current" type="number" min="0" max="900"
+    placeholder="輸入目前測量數字">
+
+  <button type="button" class="action-btn" onclick="evaluatePEF()">判斷目前氣喘監測區域</button>
+
+  <div id="evaluation" class="hidden">
+    <div class="result">
+      <div>目前測量值</div>
+      <div class="big" id="currentValue">--</div>
+      <div id="percentage">--</div>
+
+      <div class="meter-wrapper" aria-label="紅黃綠燈進度條">
+        <div class="meter-bar">
+          <div class="meter-seg seg-red"></div>
+          <div class="meter-seg seg-yellow"></div>
+          <div class="meter-seg seg-green"></div>
+          <div class="meter-marker" id="meterMarker" style="left: 0%;"></div>
+        </div>
+        <div class="meter-labels">
+          <span>0%</span>
+          <span>60%</span>
+          <span>80%</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <h2 id="status">--</h2>
+      <p id="advice"></p>
+    </div>
+
+    <h2 style="margin-top:20px">③ 個人紅黃綠燈界線</h2>
+
+    <div class="zone green">
+      <strong>🟢 綠燈：PEF ≥ 80%（包含 80%）</strong>
+      <div id="greenRange"></div>
+      氣喘相對穩定，依原治療計畫持續用藥。
+    </div>
+
+    <div class="zone yellow">
+      <strong>🟡 黃燈：PEF 60～80%（不包含 80%）</strong>
+      <div id="yellowRange"></div>
+      可能出現氣道狹窄，依醫師制定的行動計畫處理。
+    </div>
+
+    <div class="zone red">
+      <strong>🔴 紅燈：PEF ＜ 60%</strong>
+      <div id="redRange"></div>
+      危險警訊，立即依行動計畫處置並尋求緊急醫療協助。
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>④ Peak Flow 正確測量方式</h2>
+  <ol>
+    <li>將儀器指針歸零。</li>
+    <li>站直，深吸一口氣。</li>
+    <li>嘴唇緊密包住吹嘴。</li>
+    <li>快速、用力地吹出一口氣。</li>
+    <li>連續測量三次，取最高值。</li>
+  </ol>
+  <div class="warning">
+    <strong>重要提醒：</strong><br>
+    Peak Flow 正常不代表完全沒有氣喘。
+    若有嚴重呼吸困難、無法完整說話、意識改變等情況，
+    即使測量數值尚可，也應立即就醫。
+  </div>
+</div>
+
+<div class="card">
+  <h2>⑤ 醫療專業提醒</h2>
+  <ul>
+    <li>預測值依年齡、性別、身高及參考族群而異。</li>
+    <li>個人最佳值應在氣喘控制良好時建立。</li>
+    <li>紅黃綠燈以個人最佳值為基準，不應直接以預測值代替。</li>
+    <li>PEF 不能取代正式肺功能檢查（Spirometry）。</li>
+    <li>兒童預測值主要依身高推算（適用 5～17 歲、身高 100～180 公分），隨孩子成長發育，建議每半年重新評估一次個人最佳值。</li>
+  </ul>
+</div>
+
+<footer>
+  過敏氣喘免疫專科 鄭堪弘醫師｜鄭煒達診所<br>
+  本工具供健康教育及居家監測參考，不取代醫師診療。
+</footer>
+
+</div>
+
+<script>
+let currentMode = 'adult';
+
+function setMode(mode) {
+  currentMode = mode;
+
+  const btnAdult = document.getElementById('btnAdult');
+  const btnPediatric = document.getElementById('btnPediatric');
+  const infoGrid = document.getElementById('infoGrid');
+  const sexField = document.getElementById('sexField');
+  const ageInput = document.getElementById('age');
+  const heightInput = document.getElementById('height');
+  const prediction = document.getElementById('prediction');
+
+  ageInput.value = '';
+  heightInput.value = '';
+  prediction.classList.add('hidden');
+
+  if (mode === 'adult') {
+    btnAdult.classList.add('active');
+    btnPediatric.classList.remove('active');
+    sexField.classList.remove('hidden');
+    infoGrid.classList.remove('single-col');
+    ageInput.min = 18;
+    ageInput.max = 85;
+    ageInput.placeholder = '例如 40';
+    heightInput.min = 100;
+    heightInput.max = 220;
+    heightInput.placeholder = '例如 170';
+  } else {
+    btnPediatric.classList.add('active');
+    btnAdult.classList.remove('active');
+    sexField.classList.add('hidden');
+    infoGrid.classList.add('single-col');
+    ageInput.min = 5;
+    ageInput.max = 17;
+    ageInput.placeholder = '例如 10';
+    heightInput.min = 100;
+    heightInput.max = 180;
+    heightInput.placeholder = '例如 135';
+  }
+}
+
+function calculate() {
+  const age = Number(document.getElementById('age').value);
+  const height = Number(document.getElementById('height').value);
+  const sex = document.getElementById('sex').value;
+  const predNote = document.getElementById('predNote');
+
+  let predicted;
+
+  if (currentMode === 'adult') {
+    if (!Number.isFinite(age) || age < 18 || age > 85 ||
+        !Number.isFinite(height) || height < 100 || height > 220) {
+      alert('請輸入有效的成人年齡（18～85歲）及身高（100～220公分）。');
+      return;
+    }
+
+    // 成人參考預測公式（L/min）
+    if (sex === 'male') {
+      predicted = (3.95 - 0.0151 * age) * height;
+    } else {
+      predicted = (2.93 - 0.0072 * age) * height;
+    }
+    predNote.textContent = '此數值為成人公式估算值，非個人最佳值。';
+  } else {
+    if (!Number.isFinite(age) || age < 5 || age > 17 ||
+        !Number.isFinite(height) || height < 100 || height > 180) {
+      alert('請輸入有效的兒童／青少年年齡（5～17歲）及身高（100～180公分）。');
+      return;
+    }
+
+    // 兒童／青少年身高參考預測公式（L/min）
+    predicted = 5.3 * height - 433;
+    predNote.textContent = '此數值為兒童身高公式估算值（5.3 × 身高 - 433），非個人最佳值。';
+  }
+
+  if (!Number.isFinite(predicted) || predicted <= 0) {
+    alert('無法計算，請確認輸入資料。');
+    return;
+  }
+
+  document.getElementById('predValue').textContent =
+    Math.round(predicted);
+  document.getElementById('prediction').classList.remove('hidden');
+}
+
+function evaluatePEF() {
+  const best = Number(document.getElementById('best').value);
+  const current = Number(document.getElementById('current').value);
+
+  if (!Number.isFinite(best) || best < 50 || best > 900 ||
+      !Number.isFinite(current) || current < 0 || current > 900) {
+    alert('請輸入有效的個人最佳值及目前測量值。');
+    return;
+  }
+
+  const percent = (current / best) * 100;
+  const clampedPercent = Math.min(Math.max(percent, 0), 100);
+  const green = Math.round(best * 0.8);
+  const yellow = Math.round(best * 0.6);
+
+  document.getElementById('greenRange').textContent =
+    green + ' L/min 以上';
+
+  document.getElementById('yellowRange').textContent =
+    yellow + '～' + (green - 1) + ' L/min';
+
+  document.getElementById('redRange').textContent =
+    '低於 ' + yellow + ' L/min';
+
+  document.getElementById('currentValue').textContent =
+    current + ' L/min';
+
+  document.getElementById('percentage').textContent =
+    percent.toFixed(1) + '% 個人最佳值';
+
+  // 更新橫向進度條指針位置
+  document.getElementById('meterMarker').style.left = clampedPercent + '%';
+
+  const status = document.getElementById('status');
+  const advice = document.getElementById('advice');
+  const result = document.getElementById('evaluation');
+
+  status.style.color = '';
+
+  if (percent >= 80) {
+    status.textContent = '🟢 綠燈｜相對穩定';
+    status.style.color = '#258747';
+    advice.textContent =
+      '目前 PEF 在個人最佳值的 80% 以上（含 80%）。若沒有症狀，請持續原有治療計畫。';
+  } else if (percent >= 60) {
+    status.textContent = '🟡 黃燈｜需要注意';
+    status.style.color = '#b47b00';
+    advice.textContent =
+      'PEF 介於 60～80%（不含 80%），請留意喘、咳嗽、胸悶及夜間症狀，依醫師制定的氣喘行動計畫處理。';
+  } else {
+    status.textContent = '🔴 紅燈｜危險警訊';
+    status.style.color = '#c83232';
+    advice.textContent =
+      'PEF 低於個人最佳值的 60%，應立即依氣喘行動計畫使用緩解藥物並尋求緊急醫療協助。若呼吸困難明顯，立即呼叫緊急救援。';
+  }
+
+  result.classList.remove('hidden');
+}
+</script>
+</body>
+</html>
